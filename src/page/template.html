@@ -312,6 +312,7 @@ const R = __RESULTS__;
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 <script type="module">
 import * as THREE from 'three';
+import { realism } from './vendor/realism.js';
 const $=s=>document.querySelector(s), fmt=n=>Math.round(n).toLocaleString('en-US');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const STEPS={app_install:'Installed the app',signup_completed:'Finished signup',kyc_started:'Started KYC',kyc_completed:'Passed KYC',upi_linked:'Linked UPI',first_purchase:'Bought gold'};
@@ -403,7 +404,7 @@ const scene=new THREE.Scene();
 const BG=new THREE.Color('#f7f1e3');scene.background=BG;scene.fog=new THREE.Fog(BG,18,42);
 const cam=new THREE.PerspectiveCamera(38,1,.1,100);
 scene.add(new THREE.HemisphereLight('#fff6e0','#b8915a',1.6));
-const sun=new THREE.DirectionalLight('#ffe7b8',2.4);sun.position.set(6,12,8);scene.add(sun);
+const sun=new THREE.DirectionalLight('#ffe7b8',2.4);sun.position.set(6,12,8);scene.add(sun);realism(renderer,scene,sun,{shadowSize:14,env:.5,desat:.12});
 const rim=new THREE.PointLight('#ffcf6b',30,30);rim.position.set(-6,2,4);scene.add(rim);
 
 /* funnel rings */
