@@ -1,5 +1,7 @@
 # AhaFinder: Activation & Aha-Moment Analytics for a Savings App
 
+**Live:** [piku020505.github.io/ahafinder](https://piku020505.github.io/ahafinder/) is a 3D walk-through of the findings (coins falling through the funnel, the KYC leak, the aha moment). The older interactive explorer is at [/explorer.html](https://piku020505.github.io/ahafinder/explorer.html). Rebuild the page with `python src/page/build.py`.
+
 **Product analytics case study** on 1.07M events from 100K users of *Sona*, a fictional digital-gold micro-savings app (think UPI + daily AutoSave). It answers the two questions every growth PM asks:
 
 1. **Where do we lose users between install and first purchase, and what is fixing it worth?**

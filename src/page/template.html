@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AhaFinder · where new savers drop off, and what makes them stay</title>
+<meta name="description" content="Product analytics case study on a simulated UPI gold-savings app: a 100,000-user funnel, a KYC leak on low-end Android, and the week-one habit that predicts retention.">
+<meta property="og:title" content="AhaFinder · where new savers drop off, and what makes them stay">
+<meta property="og:description" content="100,000 installs, 31,148 first buys. The KYC leak, the aha moment, and the test to run next.">
+<meta property="og:image" content="https://raw.githubusercontent.com/piku020505/piku020505/main/assets/01-ahafinder.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ivory:#f7f1e3; --paper:#fffaf0; --ink:#2b2117; --soft:#6d5c48; --gold:#c8922a; --gold2:#e7b54a;
+  --deep:#8a5a12; --clay:#c0583a; --line:rgba(43,33,23,.14); --glass:rgba(255,250,240,.82);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--ivory);color:var(--ink);font:16px/1.6 Manrope,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+#scene{position:fixed;inset:0;width:100vw;height:100vh;display:block;z-index:0}
+.grain{position:fixed;inset:0;pointer-events:none;z-index:1;opacity:.35;mix-blend-mode:multiply;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .45 0 0 0 0 .3 0 0 0 .08 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+header.top{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;justify-content:space-between;align-items:center;padding:14px 28px;
+  background:linear-gradient(var(--ivory),rgba(247,241,227,0));font-size:13px;font-weight:600;letter-spacing:.02em}
+header.top a{color:var(--ink);text-decoration:none}
+header.top .brand{display:flex;gap:10px;align-items:center}
+header.top .coin{width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffe29a,var(--gold) 60%,var(--deep));box-shadow:0 0 0 2px rgba(200,146,42,.25)}
+header.top nav{display:flex;gap:18px}
+header.top nav a{opacity:.7}
+header.top nav a:hover{opacity:1}
+#progress{position:fixed;top:0;left:0;height:3px;width:0;background:linear-gradient(90deg,var(--gold),var(--clay));z-index:30}
+#rail{position:fixed;right:22px;top:50%;transform:translateY(-50%);z-index:20;display:flex;flex-direction:column;gap:10px}
+#rail a{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--deep);display:block;transition:.3s}
+#rail a.on{background:var(--gold);transform:scale(1.35)}
+main{position:relative;z-index:5}
+section.step{min-height:100vh;display:flex;align-items:center;padding:110px 6vw 90px}
+section.step.right{justify-content:flex-end}
+.panel{max-width:470px;background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);
+  border-radius:22px;padding:30px 32px;box-shadow:0 30px 60px -30px rgba(80,55,20,.35);opacity:0;transform:translateY(40px);transition:opacity .9s,transform .9s cubic-bezier(.2,.8,.2,1)}
+.step.in .panel{opacity:1;transform:none}
+.kicker{font:500 12px/1 'JetBrains Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--deep);margin-bottom:14px;display:flex;gap:10px;align-items:center}
+.kicker b{background:var(--ink);color:var(--ivory);padding:4px 7px;border-radius:6px;font-weight:500}
+h1,h2{font-family:'Instrument Serif',serif;font-weight:400;line-height:1.02;margin:0 0 16px;letter-spacing:-.01em}
+h2{font-size:clamp(34px,4.2vw,52px)}
+h1 em,h2 em{color:var(--deep)}
+p{margin:0 0 14px;color:#3d3125}
+.small{font-size:13px;color:var(--soft)}
+.big{font-family:'Instrument Serif',serif;font-size:64px;line-height:1;color:var(--deep)}
+
+/* hero */
+#hero{min-height:100vh;align-items:flex-end;padding-bottom:12vh}
+#hero .wrap{max-width:860px;position:relative;z-index:2}
+#hero h1{font-size:clamp(42px,5.6vw,84px)}
+#hero h1 .line{display:block;overflow:hidden}
+#hero h1 .line span{display:inline-block;transform:translateY(110%);animation:rise 1.2s cubic-bezier(.2,.8,.2,1) forwards}
+#hero h1 .line:nth-child(2) span{animation-delay:.15s}
+#hero h1 .line:nth-child(3) span{animation-delay:.3s}
+@keyframes rise{to{transform:none}}
+#hero .lede{font-size:19px;max-width:560px;opacity:0;animation:fade 1s .8s forwards}
+@keyframes fade{to{opacity:1}}
+.counter{display:flex;gap:34px;margin-top:26px;opacity:0;animation:fade 1s 1.1s forwards}
+.counter div{font:500 12px/1.3 'JetBrains Mono',monospace;color:var(--soft);text-transform:uppercase;letter-spacing:.08em}
+.counter strong{display:block;font:400 44px/1 'Instrument Serif',serif;color:var(--ink);letter-spacing:0;text-transform:none;margin-bottom:6px}
+.scrollhint{margin-top:34px;font:500 12px 'JetBrains Mono',monospace;color:var(--soft);display:flex;gap:10px;align-items:center;opacity:0;animation:fade 1s 1.6s forwards}
+.scrollhint i{width:1px;height:36px;background:var(--soft);display:block;animation:drip 1.8s infinite}
+@keyframes drip{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+.datanote{display:inline-block;margin-top:22px;font-size:12.5px;color:var(--soft);border:1px dashed rgba(109,92,72,.5);border-radius:999px;padding:6px 14px;opacity:0;animation:fade 1s 1.3s forwards}
+
+/* funnel list */
+.flist{list-style:none;padding:0;margin:18px 0 8px}
+.flist li{display:grid;grid-template-columns:22px 1fr auto;gap:10px;align-items:center;padding:9px 10px;border-radius:12px;cursor:pointer;transition:.25s}
+.flist li:hover,.flist li.hot{background:rgba(200,146,42,.14)}
+.flist .n{font:500 11px 'JetBrains Mono',monospace;color:var(--soft)}
+.flist .lab{font-weight:600;font-size:14.5px}
+.flist .bar{height:5px;border-radius:3px;background:linear-gradient(90deg,var(--gold),var(--gold2));margin-top:5px}
+.flist .v{font:500 13px 'JetBrains Mono',monospace;text-align:right}
+.flist .v small{display:block;color:var(--clay);font-size:11px}
+
+/* segment buttons */
+.seg{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+.seg button,.toggle button{font:600 13px Manrope,sans-serif;border:1.5px solid var(--ink);background:transparent;color:var(--ink);border-radius:999px;padding:8px 14px;cursor:pointer;transition:.2s}
+.seg button.on,.toggle button.on{background:var(--ink);color:var(--ivory)}
+.seg button .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:0}
+.reasons{margin-top:10px}
+.reasons .r{display:grid;grid-template-columns:150px 1fr 48px;gap:10px;align-items:center;font-size:13.5px;margin:7px 0}
+.reasons .track{height:10px;background:rgba(43,33,23,.08);border-radius:5px;overflow:hidden}
+.reasons .fill{height:100%;background:var(--clay);border-radius:5px;transition:width .8s cubic-bezier(.2,.8,.2,1)}
+.reasons .pct{font:500 12.5px 'JetBrains Mono',monospace;text-align:right}
+.stat-row{display:flex;gap:26px;margin:14px 0 4px}
+.stat-row div{font-size:12.5px;color:var(--soft);line-height:1.3}
+.stat-row strong{display:block;font:400 40px/1 'Instrument Serif',serif;color:var(--ink);margin-bottom:4px}
+.stat-row .warn strong{color:var(--clay)}
+
+/* aha */
+.toggle{display:inline-flex;gap:6px;margin:6px 0 14px;padding:4px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.4)}
+.toggle button{border:none;padding:7px 14px}
+.aha-table{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:6px}
+.aha-table td{padding:7px 4px;border-bottom:1px solid var(--line)}
+.aha-table td.num{font:500 13px 'JetBrains Mono',monospace;text-align:right;white-space:nowrap}
+.aha-table tr.hl td:first-child{font-weight:700}
+.aha-table tr:hover{background:rgba(200,146,42,.1)}
+.labels3d{position:fixed;inset:0;pointer-events:none;z-index:4}
+.labels3d div{position:absolute;transform:translate(-50%,-100%);font:600 11.5px Manrope,sans-serif;color:var(--ink);background:rgba(255,250,240,.9);border:1px solid var(--line);
+  padding:3px 8px;border-radius:999px;white-space:nowrap;opacity:0;transition:opacity .5s}
+.labels3d div b{font-family:'JetBrains Mono',monospace;font-weight:500;color:var(--deep);margin-left:4px}
+.labels3d.show div{opacity:1}
+
+/* habit */
+.versus{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0}
+.versus div{border-radius:16px;padding:16px;border:1px solid var(--line)}
+.versus .a{background:linear-gradient(160deg,#fff3cf,#f3d68a)}
+.versus .b{background:rgba(43,33,23,.05)}
+.versus strong{display:block;font:400 50px/1 'Instrument Serif',serif}
+.versus span{font-size:12.5px;color:var(--soft)}
+.pill{display:inline-block;font:500 12px 'JetBrains Mono',monospace;background:var(--ink);color:var(--ivory);padding:5px 10px;border-radius:8px;margin:2px 4px 2px 0}
+
+/* sizing */
+.slider{margin:18px 0 8px}
+.slider input{width:100%;accent-color:var(--deep)}
+.slider .lab{display:flex;justify-content:space-between;font:500 12px 'JetBrains Mono',monospace;color:var(--soft)}
+.prize{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+.prize div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px}
+.prize strong{display:block;font:400 34px/1 'Instrument Serif',serif;color:var(--deep)}
+.prize span{font-size:12px;color:var(--soft);line-height:1.3;display:block;margin-top:4px}
+
+/* channels */
+.chan{margin:14px 0}
+.chan .row{display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:center;margin:10px 0;font-size:13.5px;font-weight:600}
+.chan .bars{display:flex;flex-direction:column;gap:4px}
+.chan .b{height:9px;border-radius:5px;position:relative}
+.chan .b.c1{background:var(--gold)}
+.chan .b.c2{background:var(--ink)}
+.chan .b i{position:absolute;left:calc(100% + 6px);top:-4px;font:500 11px 'JetBrains Mono',monospace;font-style:normal;color:var(--soft)}
+.legend{display:flex;gap:16px;font-size:12px;color:var(--soft)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+
+/* closing */
+#end{min-height:auto;padding:120px 6vw 60px;justify-content:center}
+#end .panel{max-width:980px;width:100%;display:grid;grid-template-columns:1.2fr 1fr;gap:34px}
+.recs{counter-reset:r;list-style:none;padding:0;margin:0}
+.recs li{counter-increment:r;padding:12px 0 12px 44px;position:relative;border-bottom:1px solid var(--line)}
+.recs li:before{content:counter(r);position:absolute;left:0;top:10px;width:30px;height:30px;border-radius:50%;background:var(--gold);color:#fff;font:700 14px/30px Manrope;text-align:center}
+.links a{display:flex;justify-content:space-between;padding:12px 16px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;color:var(--ink);text-decoration:none;font-weight:600;background:#fff;transition:.2s}
+.links a:hover{border-color:var(--gold);transform:translateX(4px)}
+footer{position:relative;z-index:5;text-align:center;padding:20px 20px 40px;font-size:12.5px;color:var(--soft)}
+footer a{color:var(--soft)}
+
+.nogl #scene{display:none}
+.nogl body{background:radial-gradient(circle at 70% 30%,#fbe7b3,var(--ivory) 60%)}
+
+@media (max-width:820px){
+  header.top nav{display:none}
+  #rail{display:none}
+  section.step,section.step.right{justify-content:center;padding:90px 16px 70px;align-items:flex-end}
+  .panel{padding:22px}
+  #hero .wrap{background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:22px;padding:22px}
+  #hero h1{font-size:38px}
+  #end .panel{grid-template-columns:1fr}
+  .counter{gap:18px}.counter strong{font-size:34px}
+  .reasons .r{grid-template-columns:120px 1fr 44px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.01s!important;transition-duration:.01s!important}
+}
+</style>
+</head>
+<body>
+<canvas id="scene" aria-hidden="true"></canvas>
+<div class="grain"></div>
+<div id="progress"></div>
+<header class="top">
+  <a class="brand" href="#hero"><span class="coin"></span>AhaFinder</a>
+  <nav>
+    <a href="#funnel">Funnel</a><a href="#kyc">KYC leak</a><a href="#aha">Aha moment</a><a href="#size">Size it</a>
+    <a href="explorer.html">Explorer</a><a href="https://github.com/piku020505/ahafinder">GitHub ↗</a>
+  </nav>
+</header>
+<div id="rail"></div>
+<div class="labels3d" id="labels"></div>
+
+<main>
+<section class="step" id="hero" data-scene="hero">
+  <div class="wrap">
+    <div class="kicker"><b>Case study</b> Product analytics · onboarding · retention</div>
+    <h1><span class="line"><span>100,000 people installed</span></span><span class="line"><span>a gold-savings app.</span></span><span class="line"><span><em>31,148 bought gold.</em></span></span></h1>
+    <p class="lede">Where did the rest go? And among the people who did buy, what did the ones who stayed do in their first week? Every falling coin is a slice of those 100,000 users.</p>
+    <div class="counter">
+      <div><strong data-count="__N_EVENTS__">0</strong>events</div>
+      <div><strong data-count="6">0</strong>funnel steps</div>
+      <div><strong data-count="__D30__" data-dec="1" data-suf="%">0</strong>buyers active at D30</div>
+    </div>
+    <div class="datanote">The event log is simulated: an app called Sona, Jul–Sep 2026. The method is the point.</div>
+    <div class="scrollhint"><i></i>scroll</div>
+  </div>
+</section>
+
+<section class="step" id="funnel" data-scene="funnel">
+  <div class="panel">
+    <div class="kicker"><b>01</b> The funnel</div>
+    <h2>Six steps from install <em>to first buy</em></h2>
+    <p>Every ring is a step. Coins that miss a ring fly off. Hover a step to light up its ring.</p>
+    <ul class="flist" id="flist"></ul>
+    <p class="small">Median time from install to first buy: <b id="ttb"></b> hours (90th percentile <b id="ttb90"></b>). KYC completion looks healthy at <b id="kycstep"></b>, until you split it by phone.</p>
+  </div>
+</section>
+
+<section class="step right" id="kyc" data-scene="kyc">
+  <div class="panel">
+    <div class="kicker"><b>02</b> The leak</div>
+    <h2>KYC breaks on <em>cheap Android phones</em></h2>
+    <p>Coins now take the colour of the phone they came from as they enter KYC. Watch the clay-coloured ones bounce off the ring.</p>
+    <div class="stat-row">
+      <div><strong id="s-share">0</strong>of KYC starters are on low-end Android</div>
+      <div class="warn"><strong id="s-fail">0</strong>of all KYC failures come from them</div>
+    </div>
+    <div class="seg" id="segbtns"></div>
+    <div class="reasons" id="reasons"></div>
+    <p class="small" id="segnote"></p>
+  </div>
+</section>
+
+<section class="step" id="aha" data-scene="aha">
+  <div class="panel">
+    <div class="kicker"><b>03</b> The aha moment</div>
+    <h2>Which first-week habit <em>predicts staying?</em></h2>
+    <p>Keen users do more of everything, so raw comparisons flatter every feature. The adjusted number controls for channel, city tier, device and the other behaviours.</p>
+    <div class="toggle" id="ahatoggle"><button data-m="naive">Raw lift</button><button data-m="adj" class="on">Adjusted lift</button></div>
+    <table class="aha-table" id="ahatable"></table>
+    <p class="small">Price alerts look like a +10.2 pt driver and shrink to about +3.0 once adjusted. "Opened the app on 3+ days" predicts best, but it is a result of engagement rather than something the product can push, so it was left out of the aha definition.</p>
+  </div>
+</section>
+
+<section class="step right" id="habit" data-scene="habit">
+  <div class="panel">
+    <div class="kicker"><b>04</b> The definition</div>
+    <h2><em>AutoSave on</em>, or 3+ manual buys in week one</h2>
+    <p>The coins in the vault are first-time buyers. Glowing ones hit the aha moment. The ones hopping are still active at day 30.</p>
+    <div class="versus">
+      <div class="a"><strong id="v-a">0</strong><span>of aha buyers active at D30</span></div>
+      <div class="b"><strong id="v-b">0</strong><span>of the rest active at D30</span></div>
+    </div>
+    <p><span class="pill" id="p1"></span><span class="pill" id="p2"></span><span class="pill" id="p3"></span></p>
+    <p class="small" id="oot"></p>
+  </div>
+</section>
+
+<section class="step" id="size" data-scene="size">
+  <div class="panel">
+    <div class="kicker"><b>05</b> Size of the prize</div>
+    <h2>What fixing KYC <em>is worth</em></h2>
+    <p>Proposal from the memo: after one failed selfie check, offer a fallback (Aadhaar offline XML or a video-KYC slot) instead of letting people retry until they quit. Drag to see the gain per quarter at current volume.</p>
+    <div class="slider">
+      <input type="range" id="gap" min="0" max="100" value="50" aria-label="Share of the low-end Android KYC gap closed">
+      <div class="lab"><span>gap closed: <b id="gapv">50%</b></span><span>full gap = 73.5% → 94.0%</span></div>
+    </div>
+    <div class="prize">
+      <div><strong id="z1">0</strong><span>extra KYC completions</span></div>
+      <div><strong id="z2">0</strong><span>extra first buyers</span></div>
+      <div><strong id="z3">0</strong><span>extra savers active at D30</span></div>
+    </div>
+    <p class="small" style="margin-top:12px">Scaled from the repo's estimates (half gap: +1,228 / +787 / +373, full gap: +2,457 / +1,575 / +745). Guardrail: fraud and manual-review rate.</p>
+  </div>
+</section>
+
+<section class="step right" id="test" data-scene="test">
+  <div class="panel">
+    <div class="kicker"><b>06</b> What to test next</div>
+    <h2>Prompt AutoSave <em>right after the first buy</em></h2>
+    <p>AutoSave predicts retention, but motivated people both turn it on and stay. Only a test can say how much of the +22 pts is real.</p>
+    <div class="stat-row">
+      <div><strong id="t1"></strong>baseline D30</div>
+      <div><strong id="t2"></strong>smallest lift to detect</div>
+      <div><strong id="t3"></strong>buyers per arm</div>
+    </div>
+    <p class="small">About <b id="t4"></b> weeks at current volume. Guardrails: AutoSave cancellations within 14 days, mandate failures, refund requests.</p>
+    <div class="kicker" style="margin-top:22px"><b>Side note</b> Channels</div>
+    <div class="legend"><span><i style="background:var(--gold)"></i>install → first buy</span><span><i style="background:var(--ink)"></i>buyers active at D30</span></div>
+    <div class="chan" id="chan"></div>
+    <p class="small">Referral users convert and stay best, partly because they arrive with more intent. A channel-mix change needs its own test.</p>
+  </div>
+</section>
+
+<section class="step" id="end" data-scene="end">
+  <div class="panel">
+    <div>
+      <div class="kicker"><b>Recap</b> Three calls from the memo</div>
+      <ol class="recs">
+        <li><b>Fix KYC for low-end Android.</b> A selfie fallback after one failure. Half the gap is worth about +787 first buyers a quarter.</li>
+        <li><b>Test an AutoSave prompt</b> on the purchase-success screen. 9,800 buyers per arm, about 8 weeks.</li>
+        <li><b>Make "3 buys in week one" the onboarding goal.</b> Retention climbs most between 2 and 3 buys (+12.1 pts), then flattens.</li>
+      </ol>
+      <p class="small" style="margin-top:16px">Don't spend roadmap on price alerts.</p>
+    </div>
+    <div class="links">
+      <a href="explorer.html">Open the full explorer <span>→</span></a>
+      <a href="https://github.com/piku020505/ahafinder/blob/main/docs/product_memo.md">Read the product memo <span>↗</span></a>
+      <a href="https://github.com/piku020505/ahafinder/blob/main/docs/tracking_plan.md">Tracking plan <span>↗</span></a>
+      <a href="https://github.com/piku020505/ahafinder">Code, SQL and tests on GitHub <span>↗</span></a>
+      <p class="small">Built by Pravin Kumar Mahato. Python, SQL (DuckDB), statsmodels. Numbers on this page come from <code>outputs/results.json</code> in the repo.</p>
+    </div>
+  </div>
+</section>
+</main>
+<footer>AhaFinder · simulated data, real method · <a href="https://github.com/piku020505">github.com/piku020505</a></footer>
+
+<script>
+const R = __RESULTS__;
+</script>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+const $=s=>document.querySelector(s), fmt=n=>Math.round(n).toLocaleString('en-US');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const STEPS={app_install:'Installed the app',signup_completed:'Finished signup',kyc_started:'Started KYC',kyc_completed:'Passed KYC',upi_linked:'Linked UPI',first_purchase:'Bought gold'};
+const F=R.funnel;
+
+/* ---------- HTML content from data ---------- */
+$('#flist').innerHTML=F.map((s,i)=>`<li data-i="${i}"><span class="n">0${i+1}</span><div><div class="lab">${STEPS[s.step]}</div><div class="bar" style="width:${s.overall_conv*100}%"></div></div><div class="v">${fmt(s.users)}${s.lost?`<small>−${fmt(s.lost)}</small>`:''}</div></li>`).join('');
+$('#ttb').textContent=R.time_to_convert.median_hrs_to_first_buy;
+$('#ttb90').textContent=R.time_to_convert.p90_hrs_to_first_buy;
+$('#kycstep').textContent=(F[3].step_conv*100).toFixed(1)+'%';
+
+const SEG={android_low_end:{name:'Low-end Android',col:'#c0583a'},android_mid_high:{name:'Mid/high Android',col:'#c8922a'},ios:{name:'iPhone',col:'#7c8a9a'}};
+const REASON={selfie_liveness_fail:'Selfie liveness check',pan_name_mismatch:'PAN name mismatch',aadhaar_otp_timeout:'Aadhaar OTP timeout'};
+const segRate=k=>{const c=R.kyc_completion_by_segment;const v=Object.values(c).map(m=>m[k]);return v.reduce((a,b)=>a+b)/v.length};
+$('#segbtns').innerHTML=Object.entries(SEG).map(([k,v],i)=>`<button data-k="${k}" class="${i?'':'on'}"><span class="dot" style="background:${v.col}"></span>${v.name}</button>`).join('');
+function showSeg(k){
+  document.querySelectorAll('#segbtns button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
+  const r=R.kyc_fail_reason_share[k];
+  $('#reasons').innerHTML=Object.keys(REASON).map(x=>`<div class="r"><span>${REASON[x]}</span><div class="track"><div class="fill" style="width:0"></div></div><span class="pct">${(r[x]*100).toFixed(0)}%</span></div>`).join('');
+  requestAnimationFrame(()=>document.querySelectorAll('#reasons .fill').forEach((f,i)=>f.style.width=(r[Object.keys(REASON)[i]]*100)+'%'));
+  const m=Object.entries(R.kyc_completion_by_segment).map(([c,v])=>(v[k]*100).toFixed(1)+'%').join(' · ');
+  $('#segnote').innerHTML=`Why ${SEG[k].name} users fail KYC (share of failures). KYC completion by monthly cohort: <b>${m}</b>.`;
+  scene3.focusSeg=k;
+}
+$('#segbtns').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showSeg(b.dataset.k)});
+
+const AHA=R.aha_candidates.slice().sort((a,b)=>b.adjusted_lift_pp-a.adjusted_lift_pp);
+let ahaMode='adj';
+function drawAha(){
+  $('#ahatable').innerHTML=AHA.map(a=>{const v=ahaMode==='adj'?a.adjusted_lift_pp:a.naive_lift_pp;
+    const hl=/AutoSave|3\+ manual/.test(a.action);
+    return `<tr class="${hl?'hl':''}"><td>${a.action}${hl?' ★':''}</td><td class="num">${(a.adoption*100).toFixed(0)}% do it</td><td class="num">+${v.toFixed(1)} pts</td></tr>`}).join('');
+  scene3.ahaMode=ahaMode;
+}
+$('#ahatoggle').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ahaMode=b.dataset.m;
+  document.querySelectorAll('#ahatoggle button').forEach(x=>x.classList.toggle('on',x===b));drawAha()});
+
+$('#p1').textContent=R.aha_reached_pct+'% of buyers hit it';
+$('#p2').textContent=R.aha_ret_multiple+'× the D30 rate';
+$('#p3').textContent='catches '+R.aha_recall_pct+'% of retained users';
+const O=R.oot_validation;
+$('#oot').innerHTML=`Checked out of time: trained on the ${O.train} cohorts, tested on the ${O.test} cohort (${fmt(O.n_test)} users). The split held at ${O.aha_ret_pct_test}% vs ${O.non_aha_ret_pct_test}%, AUC ${O.auc}.`;
+
+const full=R.opportunity_close_full_gap,half=R.opportunity_close_half_gap;
+const lerpGap=(k,g)=>g<=.5?half[k]*g/.5:half[k]+(full[k]-half[k])*(g-.5)/.5;
+function gap(){const g=$('#gap').value/100;$('#gapv').textContent=Math.round(g*100)+'%';
+  $('#z1').textContent='+'+fmt(lerpGap('extra_kyc_completions',g));$('#z2').textContent='+'+fmt(lerpGap('extra_first_buyers',g));$('#z3').textContent='+'+fmt(lerpGap('extra_d30_retained',g));
+  scene3.gap=g}
+$('#gap').addEventListener('input',gap);
+
+const E=R.experiment_sizing;
+$('#t1').textContent=E.baseline_d30_pct+'%';$('#t2').textContent='+'+E.mde_pp+' pts';$('#t3').textContent=fmt(E.n_per_arm);$('#t4').textContent=E.weeks_needed_at_current_volume;
+$('#chan').innerHTML=R.by_channel.map(c=>`<div class="row"><span>${c.channel.replace('_',' ')}</span><div class="bars"><div class="b c1" style="width:${c.install_to_first_buy*140}%"><i>${(c.install_to_first_buy*100).toFixed(1)}%</i></div><div class="b c2" style="width:${c.d30_retention_of_buyers*140}%"><i>${(c.d30_retention_of_buyers*100).toFixed(1)}%</i></div></div></div>`).join('');
+
+/* count-up */
+function countUp(el){const t=+el.dataset.count,d=+(el.dataset.dec||0),suf=el.dataset.suf||'';const t0=performance.now();
+  (function f(now){const k=Math.min(1,Math.max(0,(now-t0)/1600)),e=1-Math.pow(1-k,3);el.textContent=(d?(t*e).toFixed(d):fmt(t*e))+suf;if(k<1)requestAnimationFrame(f)})(t0)}
+setTimeout(()=>document.querySelectorAll('[data-count]').forEach(countUp),900);
+function setNum(sel,val,suf){const el=$(sel);el.dataset.count=val;el.dataset.dec=1;el.dataset.suf=suf;countUp(el)}
+
+/* ---------- scroll machinery ---------- */
+const steps=[...document.querySelectorAll('section.step')];
+$('#rail').innerHTML=steps.map(s=>`<a href="#${s.id}" title="${s.id}"></a>`).join('');
+const once={};
+const io=new IntersectionObserver(es=>es.forEach(e=>{
+  if(!e.isIntersecting)return;
+  const s=e.target;s.classList.add('in');
+  scene3.mode=s.dataset.scene;
+  document.querySelectorAll('#rail a').forEach((a,i)=>a.classList.toggle('on',steps[i]===s));
+  if(!once[s.id]){once[s.id]=1;
+    if(s.id==='kyc'){setNum('#s-share',R.low_end_share_of_kyc_starters,'%');setNum('#s-fail',R.low_end_share_of_kyc_failures,'%')}
+    if(s.id==='habit'){setNum('#v-a',R.aha_ret_pct,'%');setNum('#v-b',R.non_aha_ret_pct,'%')}
+  }
+}),{threshold:.45});
+steps.forEach(s=>io.observe(s));
+addEventListener('scroll',()=>{const h=document.documentElement;$('#progress').style.width=(h.scrollTop/(h.scrollHeight-h.clientHeight)*100)+'%'},{passive:true});
+document.querySelectorAll('#flist li').forEach(li=>{li.addEventListener('mouseenter',()=>scene3.hotRing=+li.dataset.i);li.addEventListener('mouseleave',()=>scene3.hotRing=-1)});
+
+/* ---------- 3D ---------- */
+const scene3={mode:'hero',hotRing:-1,focusSeg:'android_low_end',ahaMode:'adj',gap:.5};
+showSeg('android_low_end');drawAha();gap();
+
+let renderer;
+try{renderer=new THREE.WebGLRenderer({canvas:$('#scene'),antialias:true,alpha:false});}catch(e){document.documentElement.classList.add('nogl');}
+if(renderer){
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+const scene=new THREE.Scene();
+const BG=new THREE.Color('#f7f1e3');scene.background=BG;scene.fog=new THREE.Fog(BG,18,42);
+const cam=new THREE.PerspectiveCamera(38,1,.1,100);
+scene.add(new THREE.HemisphereLight('#fff6e0','#b8915a',1.6));
+const sun=new THREE.DirectionalLight('#ffe7b8',2.4);sun.position.set(6,12,8);scene.add(sun);
+const rim=new THREE.PointLight('#ffcf6b',30,30);rim.position.set(-6,2,4);scene.add(rim);
+
+/* funnel rings */
+const TOP=6.2,BOT=-3.4,R0=3.1;
+const ringY=F.map((s,i)=>TOP-i*(TOP-BOT)/(F.length-1));
+const ringR=F.map(s=>.55+R0*Math.sqrt(s.overall_conv));
+const funnel=new THREE.Group();scene.add(funnel);
+const goldMat=new THREE.MeshStandardMaterial({color:'#d9a53c',metalness:.85,roughness:.28,emissive:'#3a2405',emissiveIntensity:.2});
+const rings=ringY.map((y,i)=>{const m=new THREE.Mesh(new THREE.TorusGeometry(ringR[i],.07,16,120),goldMat.clone());m.rotation.x=Math.PI/2;m.position.y=y;funnel.add(m);return m});
+// glass skin
+const pts=[];for(let i=0;i<F.length;i++)pts.push(new THREE.Vector2(ringR[i]*.995,ringY[i]));
+const skin=new THREE.Mesh(new THREE.LatheGeometry(pts.reverse(),96),new THREE.MeshStandardMaterial({color:'#f0d28a',transparent:true,opacity:.13,side:THREE.DoubleSide,metalness:.2,roughness:.1,depthWrite:false}));
+funnel.add(skin);
+// filigree struts
+for(let k=0;k<8;k++){const a=k/8*Math.PI*2;const p=ringY.map((y,i)=>new THREE.Vector3(Math.cos(a)*ringR[i],y,Math.sin(a)*ringR[i]));
+  const t=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p),60,.018,6),goldMat);funnel.add(t)}
+// vault plate
+const plate=new THREE.Mesh(new THREE.CylinderGeometry(2.6,2.9,.25,64),new THREE.MeshStandardMaterial({color:'#2b2117',metalness:.4,roughness:.5}));
+plate.position.y=-5.4;funnel.add(plate);
+const plateRim=new THREE.Mesh(new THREE.TorusGeometry(2.75,.05,12,96),goldMat);plateRim.rotation.x=Math.PI/2;plateRim.position.y=-5.27;funnel.add(plateRim);
+// rangoli-like dotted ring on floor
+const dotG=new THREE.CircleGeometry(.06,10),dotM=new THREE.MeshBasicMaterial({color:'#c8922a',transparent:true,opacity:.5});
+const dots=new THREE.InstancedMesh(dotG,dotM,360);{const m=new THREE.Matrix4(),q=new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI/2,0,0));let n=0;
+  for(const [r,c] of [[3.6,96],[4.4,120],[5.3,144]])for(let i=0;i<c;i++){const a=i/c*Math.PI*2;m.compose(new THREE.Vector3(Math.cos(a)*r,-5.5,Math.sin(a)*r),q,new THREE.Vector3(1,1,1));dots.setMatrixAt(n++,m)}dots.count=n}
+funnel.add(dots);
+
+/* coins */
+const N=reduce?500:1650;
+const coinGeo=new THREE.CylinderGeometry(.16,.16,.04,24);
+const coinMat=new THREE.MeshStandardMaterial({metalness:.55,roughness:.32,emissive:'#5a3504',emissiveIntensity:.55});
+const coins=new THREE.InstancedMesh(coinGeo,coinMat,N);coins.instanceMatrix.setUsage(THREE.DynamicDrawUsage);funnel.add(coins);
+const segKeys=Object.keys(SEG);
+const C=[];
+const lowShare=R.low_end_share_of_kyc_starters/100, lowRate=R.kyc_low_end_rate/100, restRate=R.kyc_rest_rate/100;
+function outcome(c){ // returns index of last ring reached (5 = bought)
+  c.seg=Math.random()<lowShare?0:(Math.random()<.55?1:2);
+  for(let i=1;i<F.length;i++){let p=F[i].step_conv;if(i===3)p=c.seg===0?lowRate:restRate;if(Math.random()>p)return i-1}return 5}
+let pile=0;const PILE_MAX=Math.round(N*.32);
+function spawn(c,delay){c.a=Math.random()*Math.PI*2;c.rf=.25+Math.random()*.6;c.y=TOP+2+Math.random()*2+(delay||0);c.v=0;c.state=0;c.last=outcome(c);c.spin=Math.random()*6;
+  c.aha=Math.random()<R.aha_reached_pct/100;c.ret=Math.random()<(c.aha?R.aha_ret_pct:R.non_aha_ret_pct)/100;c.vx=0;c.vz=0;c.x=0;c.z=0;c.life=1;c.hop=Math.random()*6}
+for(let i=0;i<N;i++){const c={};spawn(c,Math.random()*9);C.push(c)}
+function rAt(y){if(y>=ringY[0])return ringR[0];if(y<=ringY[5])return ringR[5];for(let i=0;i<5;i++)if(y<=ringY[i]&&y>=ringY[i+1]){const t=(ringY[i]-y)/(ringY[i]-ringY[i+1]);return ringR[i]+(ringR[i+1]-ringR[i])*t}}
+const M4=new THREE.Matrix4(),Q=new THREE.Quaternion(),E3=new THREE.Euler(),V=new THREE.Vector3(),S=new THREE.Vector3();
+const colGold=new THREE.Color('#e2ad45'),colDim=new THREE.Color('#9b8a74'),colGlow=new THREE.Color('#ffd36a'),tmpC=new THREE.Color();
+const segCol=segKeys.map(k=>new THREE.Color(SEG[k].col));
+const pileSlots=[];for(let i=0;i<PILE_MAX;i++){const a=i*2.39996,r=.18*Math.sqrt(i)*.9;pileSlots.push([Math.cos(a)*Math.min(r,2.3),Math.sin(a)*Math.min(r,2.3),Math.floor(r/2.3)])}
+let pileIdx=0;
+
+function stepCoins(dt,t){
+  const mode=scene3.mode;
+  for(let i=0;i<N;i++){const c=C[i];
+    if(c.state===0){ // falling inside funnel
+      c.v=Math.min(c.v+dt*3.2,3.4);c.y-=c.v*dt;c.a+=dt*(1.6+(TOP-c.y)*.12);
+      const r=rAt(c.y)*c.rf;c.x=Math.cos(c.a)*r;c.z=Math.sin(c.a)*r;
+      const nextRing=c.last+1;
+      if(c.last<5&&c.y<ringY[nextRing]+.15){c.state=1;const out=1.6+Math.random()*1.4;c.vx=Math.cos(c.a)*out;c.vz=Math.sin(c.a)*out;c.v=-1.2;}
+      else if(c.last===5&&c.y<ringY[5]){c.state=2;const s=pileSlots[pileIdx%PILE_MAX];c.slot=pileIdx%PILE_MAX;pileIdx++;c.tx=s[0];c.tz=s[1];c.ty=-5.2+.03+((pileIdx/PILE_MAX|0)%3)*0+Math.random()*.06;}
+    }else if(c.state===1){ // flung out
+      c.v+=dt*5;c.x+=c.vx*dt;c.z+=c.vz*dt;c.y-=c.v*dt;c.life-=dt*.45;if(c.y<-7||c.life<=0)spawn(c,Math.random()*1.5);
+    }else if(c.state===2){ // drop into vault
+      c.x+=(c.tx-c.x)*Math.min(1,dt*5);c.z+=(c.tz-c.z)*Math.min(1,dt*5);c.y+=(c.ty-c.y)*Math.min(1,dt*4);
+      if(Math.abs(c.y-c.ty)<.02){c.state=3;c.born=t}
+    }else if(c.state===3){ // resting in pile
+      if(t-c.born>(mode==='habit'?40:14))spawn(c,Math.random()*2);
+    }
+    let sc=c.state===1?Math.max(.05,c.life):1;
+    let hopY=0;
+    if(c.state===3&&mode==='habit'&&c.ret){hopY=Math.max(0,Math.sin(t*3.2+c.hop))*.35}
+    V.set(c.x,c.y+hopY,c.z);
+    if(c.state>=2)E3.set(0,c.spin,0);else E3.set(Math.PI/2*.6+Math.sin(t*2+c.spin)*.6,c.spin+t*3,c.a);
+    Q.setFromEuler(E3);S.setScalar(sc);M4.compose(V,Q,S);coins.setMatrixAt(i,M4);
+    // colour
+    if((mode==='kyc')&&c.y<ringY[2]+.2&&c.state<2){tmpC.copy(segCol[c.seg]);if(scene3.focusSeg!==segKeys[c.seg])tmpC.lerp(colDim,.6)}
+    else if(mode==='habit'&&c.state>=2){tmpC.copy(c.aha?colGlow:colDim)}
+    else if(c.state===1){tmpC.copy(colGold).lerp(colDim,1-c.life)}
+    else tmpC.copy(colGold);
+    coins.setColorAt(i,tmpC);
+  }
+  coins.instanceMatrix.needsUpdate=true;coins.instanceColor.needsUpdate=true;
+}
+
+/* aha pillars */
+const pillars=new THREE.Group();pillars.position.set(9,-5.3,0);scene.add(pillars);
+const pilData=AHA.map((a,i)=>{
+  const x=(i-(AHA.length-1)/2)*1.25;
+  const naive=new THREE.Mesh(new THREE.BoxGeometry(.42,1,.42),new THREE.MeshStandardMaterial({color:'#fff3d6',transparent:true,opacity:.45,roughness:.05,metalness:.1}));
+  const adj=new THREE.Mesh(new THREE.BoxGeometry(.42,1,.42),new THREE.MeshStandardMaterial({color:/AutoSave|3\+ manual/.test(a.action)?'#d9a53c':'#b9a27a',metalness:.75,roughness:.3}));
+  naive.position.set(x-.24,0,0);adj.position.set(x+.24,0,0);pillars.add(naive,adj);
+  const cap=new THREE.Mesh(new THREE.CylinderGeometry(.33,.33,.05,24),goldMat);cap.position.set(x,.02,0);pillars.add(cap);
+  return {a,naive,adj,x,h:0}});
+const lab=$('#labels');lab.innerHTML=AHA.map(a=>`<div>${a.action.replace('Opened app on','Opened app')}<b></b></div>`).join('');
+const labEls=[...lab.children];
+
+/* camera paths */
+const SHOTS={
+  hero:{p:[8,4.2,20],t:[-6.4,.2,0],fx:0},
+  funnel:{p:[-9,3.5,15],t:[-3.6,.6,0],fx:0},
+  kyc:{p:[6,5.5,10],t:[3.4,1.8,0],fx:0},
+  aha:{p:[6,2.2,13],t:[8.6,-2.6,0],fx:1},
+  habit:{p:[-3,3.2,8.5],t:[2.6,-4.8,0],fx:0},
+  size:{p:[-8,6,14],t:[-3.6,0,0],fx:0},
+  test:{p:[9,1,15],t:[3.6,-1,0],fx:0},
+  end:{p:[0,10,16],t:[0,-1,0],fx:0}
+};
+const camP=new THREE.Vector3(...SHOTS.hero.p),camT=new THREE.Vector3(...SHOTS.hero.t),tp=new THREE.Vector3(),tt=new THREE.Vector3();
+let mx=0,my=0;addEventListener('pointermove',e=>{mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5},{passive:true});
+
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);cam.aspect=w/h;
+  cam.fov=w<820?55:38;cam.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+
+let last=performance.now(),T=0;
+for(let k=0;k<(reduce?120:320);k++){T+=.04;stepCoins(.04,T)}
+function frame(){
+  const now=performance.now();let dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;T+=dt;
+  const mode=scene3.mode,sh=SHOTS[mode]||SHOTS.hero;
+  const mob=innerWidth<820;
+  tp.set(...sh.p);tt.set(...sh.t);if(mob){tp.multiplyScalar(1.15);tt.x*=.3}
+  tp.x+=mx*1.2;tp.y-=my*.8;
+  camP.lerp(tp,Math.min(1,dt*1.6));camT.lerp(tt,Math.min(1,dt*1.6));cam.position.copy(camP);cam.lookAt(camT);
+  funnel.rotation.y+=dt*(reduce?.02:.08);
+  stepCoins(dt*(reduce?.5:1),T);
+  // rings glow
+  rings.forEach((r,i)=>{let e=.2;if(scene3.hotRing===i)e=1.6;if(mode==='kyc'&&i===3)e=.8+Math.sin(T*4)*.5;if(mode==='size'&&i===3)e=.4+scene3.gap*1.4;
+    r.material.emissiveIntensity+= (e-r.material.emissiveIntensity)*Math.min(1,dt*6);
+    r.material.emissive.set(mode==='kyc'&&i===3?'#c0583a':'#6b4208')});
+  // pillars
+  const showP=mode==='aha'||mode==='test';
+  pilData.forEach((p,i)=>{
+    const tn=showP?Math.max(.05,p.a.naive_lift_pp*.11):.01, ta=showP?Math.max(.05,p.a.adjusted_lift_pp*.11):.01;
+    const fN=scene3.ahaMode==='naive'?1:.55;
+    p.naive.scale.y+=(tn-p.naive.scale.y)*Math.min(1,dt*(2+i*.3));p.naive.position.y=p.naive.scale.y/2;
+    p.adj.scale.y+=(ta-p.adj.scale.y)*Math.min(1,dt*(2+i*.3));p.adj.position.y=p.adj.scale.y/2;
+    p.naive.material.opacity=.15+.5*fN;p.adj.material.opacity=1;
+    // label
+    const top=Math.max(p.naive.scale.y,p.adj.scale.y);V.set(p.x,top+.35,0).applyMatrix4(pillars.matrixWorld).project(cam);
+    const el=labEls[i];el.style.left=((V.x+1)/2*innerWidth)+'px';el.style.top=((1-V.y)/2*innerHeight)+'px';
+    el.lastChild.textContent='+'+(scene3.ahaMode==='adj'?p.a.adjusted_lift_pp:p.a.naive_lift_pp).toFixed(1);
+  });
+  lab.classList.toggle('show',mode==='aha'&&!mob);
+  pillars.rotation.y=Math.sin(T*.3)*.12;
+  renderer.render(scene,cam);
+}
+renderer.setAnimationLoop(frame);
+// keep sim moving even if rAF is throttled
+setInterval(()=>{if(performance.now()-last>200)frame()},120);
+window.__ready=true;
+}
+</script>
+</body>
+</html>
