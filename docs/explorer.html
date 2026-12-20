@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AhaFinder · where new users quit, and what makes them stay</title>
+<meta name="description" content="Interactive product analytics case study: onboarding funnel, KYC leak, and the week-1 aha moment for a simulated savings app.">
+<meta property="og:image" content="https://raw.githubusercontent.com/piku020505/piku020505/main/assets/01-ahafinder.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f1e7;--card:#fffdf8;--ink:#1d1a16;--mute:#6f675c;--line:#e4dccd;--accent:#e2552d;--good:#2f7d5b;--soft:#f0e6d6}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif}
+.wrap{max-width:1040px;margin:0 auto;padding:40px 22px 80px}
+.kicker{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:700}
+h1{font-family:Fraunces,serif;font-size:clamp(34px,5.5vw,58px);line-height:1.04;margin:10px 0 14px;font-weight:800}
+h2{font-family:Fraunces,serif;font-size:28px;margin:0 0 6px}
+.lede{font-size:19px;color:var(--mute);max-width:720px}
+.note{background:var(--soft);border-left:3px solid var(--accent);padding:10px 14px;font-size:14px;color:var(--mute);margin:18px 0 0;border-radius:0 8px 8px 0}
+.links a{display:inline-block;margin:18px 10px 0 0;padding:9px 16px;border-radius:999px;background:var(--ink);color:#fff;text-decoration:none;font-weight:600;font-size:14px}
+.links a.alt{background:transparent;color:var(--ink);border:1.5px solid var(--ink)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:34px 0}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.kpi b{font-family:Fraunces,serif;font-size:36px;display:block;line-height:1.1}.kpi span{color:var(--mute);font-size:14px}
+section{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:26px;margin:22px 0}
+.sub{color:var(--mute);margin:0 0 18px}
+.funnel .row{display:grid;grid-template-columns:150px 1fr 110px;align-items:center;gap:12px;padding:6px 0;cursor:pointer}
+.funnel .bar{height:30px;background:var(--ink);border-radius:6px;transition:.3s}
+.funnel .row.sel .bar{background:var(--accent)}.funnel .row:hover .bar{opacity:.85}
+.funnel .lab{font-size:14px;font-weight:600}.funnel .val{font-size:14px;text-align:right;color:var(--mute)}
+.detail{margin-top:14px;padding:14px 16px;background:var(--soft);border-radius:10px;font-size:15px;min-height:52px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.tabs button{border:1.5px solid var(--ink);background:transparent;padding:7px 14px;border-radius:999px;font:600 14px Inter;cursor:pointer}
+.tabs button.on{background:var(--ink);color:#fff}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:24px}@media(max-width:760px){.grid2{grid-template-columns:1fr}.funnel .row{grid-template-columns:110px 1fr 80px}}
+.hb{display:grid;grid-template-columns:140px 1fr 56px;gap:10px;align-items:center;margin:8px 0;font-size:14px}
+.hb .t{height:22px;background:#eadfcd;border-radius:5px;overflow:hidden}.hb .f{height:100%;background:var(--ink);transition:.4s}
+.hb .f.hot{background:var(--accent)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.big{font-family:Fraunces,serif;font-size:44px;font-weight:800;line-height:1}
+.pair{display:flex;gap:28px;flex-wrap:wrap;margin-top:14px}.pair div span{display:block;color:var(--mute);font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left}th{cursor:pointer;color:var(--mute);font-weight:600}th:hover{color:var(--ink)}
+.chip{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;background:#fde3d9;color:var(--accent)}
+.chip.g{background:#dcefe5;color:var(--good)}
+.bars2{display:flex;align-items:flex-end;gap:10px;height:180px;margin-top:10px}
+.bars2 .c{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font-size:12px;color:var(--mute)}
+.bars2 .c i{display:block;width:100%;border-radius:6px 6px 0 0;transition:.4s}
+footer{color:var(--mute);font-size:13px;margin-top:40px}
+</style></head><body><div class="wrap">
+<div class="kicker">Product analytics case study · AhaFinder</div>
+<h1>Only 31.1% of installs ever buy. <span style="color:var(--accent)">Here's where the rest quit.</span></h1>
+<p class="lede">A walk through onboarding for <i>Sona</i>, a fictional digital-gold savings app: 100K users, 1.07M events, SQL marts on DuckDB, and a confounding-aware search for the week-1 habit that predicts who stays.</p>
+<div class="note"><b>Data note:</b> the event log is simulated (built by <code>src/generate_data.py</code>), so every number here is reproducible. The point is the method.</div>
+<div class="links"><a href="https://github.com/piku020505/ahafinder">View the code</a><a class="alt" href="https://github.com/piku020505/ahafinder/blob/main/docs/product_memo.md">Read the product memo</a></div>
+
+<div class="kpis" id="kpis"></div>
+
+<section><h2>1 · The onboarding funnel</h2><p class="sub">Click any step to see how many users it loses.</p>
+<div class="funnel" id="funnel"></div><div class="detail" id="fdetail"></div></section>
+
+<section><h2>2 · The KYC leak is one device segment</h2><p class="sub">Pick a city tier. Low-end Android lags every time, and selfie checks cause most of its failures.</p>
+<div class="tabs" id="tierTabs"></div>
+<div class="grid2"><div><b>KYC completion by device</b><div id="kycBars"></div></div>
+<div><b>Why KYC fails</b> <span class="sub" style="font-size:13px">(share of failures)</span><div class="tabs" id="devTabs" style="margin-top:10px"></div><div id="failBars"></div></div></div></section>
+
+<section><h2>3 · What is fixing it worth?</h2><p class="sub">Drag to choose how much of the low-end Android KYC gap you close (73.5% → 94.0%).</p>
+<input type="range" id="gap" min="0" max="100" value="50"><div style="font-size:14px;color:var(--mute)">Gap closed: <b id="gapv"></b></div>
+<div class="pair"><div><div class="big" id="o1"></div><span>extra KYC completions / quarter</span></div><div><div class="big" id="o2"></div><span>extra first-time buyers</span></div><div><div class="big" id="o3"></div><span>extra savers still active at D30</span></div><div><div class="big" id="o4"></div><span>lift in first buyers</span></div></div>
+<p class="sub" style="margin-top:14px;font-size:13px">Uses the repo's half-gap and full-gap estimates, straight-line in between.</p></section>
+
+<section><h2>4 · Finding the aha moment</h2><p class="sub">Week-1 actions ranked by how much they raise D30 retention. Switch views to see what confounding does to the story.</p>
+<div class="tabs" id="liftTabs"></div><div id="ahaBars"></div><div class="detail" id="ahaNote"></div></section>
+
+<section><h2>5 · How many buys count as "habit"?</h2><p class="sub">Slide the threshold for manual buys in week 1. More buys means purer retention but fewer users covered.</p>
+<input type="range" id="k" min="1" max="8" value="3"><div style="font-size:14px;color:var(--mute)"><b id="kv"></b> manual buys in week 1</div>
+<div class="bars2" id="kbars"></div><div class="detail" id="kdetail"></div></section>
+
+<section><h2>6 · Channels: who brings buyers who stay</h2><p class="sub">Click a column header to sort.</p><table id="chan"></table></section>
+
+<section><h2>7 · The experiment to run next</h2><p class="sub" id="exp"></p></section>
+<footer>Built by Pravin Kumar Mahato · <a href="https://github.com/piku020505">github.com/piku020505</a></footer>
+</div>
+<script>
+const D={"funnel": [{"step": "app_install", "users": 100000, "step_conv": null, "overall_conv": 1.0, "lost": 0}, {"step": "signup_completed", "users": 75653, "step_conv": 0.7565, "overall_conv": 0.7565, "lost": 24347}, {"step": "kyc_started", "users": 54313, "step_conv": 0.7179, "overall_conv": 0.5431, "lost": 21340}, {"step": "kyc_completed", "users": 48593, "step_conv": 0.8947, "overall_conv": 0.4859, "lost": 5720}, {"step": "upi_linked", "users": 41036, "step_conv": 0.8445, "overall_conv": 0.4104, "lost": 7557}, {"step": "first_purchase", "users": 31148, "step_conv": 0.759, "overall_conv": 0.3115, "lost": 9888}], "install_to_first_buy_pct": 31.1, "kyc_completion_by_segment": {"1": {"android_low_end": 0.7521, "android_mid_high": 0.941, "ios": 0.9549}, "2": {"android_low_end": 0.7764, "android_mid_high": 0.9431, "ios": 0.9464}, "3": {"android_low_end": 0.7075, "android_mid_high": 0.9207, "ios": 0.9422}}, "kyc_fail_reason_share": {"android_low_end": {"selfie_liveness_fail": 0.7217, "pan_name_mismatch": 0.1392, "aadhaar_otp_timeout": 0.1392}, "android_mid_high": {"pan_name_mismatch": 0.3957, "selfie_liveness_fail": 0.304, "aadhaar_otp_timeout": 0.3004}, "ios": {"pan_name_mismatch": 0.4316, "selfie_liveness_fail": 0.2847, "aadhaar_otp_timeout": 0.2837}}, "opportunity_close_half_gap": {"extra_kyc_completions": 1228, "extra_first_buyers": 787, "extra_d30_retained": 373, "lift_in_first_buyers_pct": 2.5}, "opportunity_close_full_gap": {"extra_kyc_completions": 2457, "extra_first_buyers": 1575, "extra_d30_retained": 745, "lift_in_first_buyers_pct": 5.1}, "kyc_low_end_rate": 73.5, "kyc_rest_rate": 94.0, "low_end_share_of_kyc_starters": 22.1, "low_end_share_of_kyc_failures": 50.1, "low_end_selfie_share_of_fails": 72.2, "n_first_buyers": 31148, "d30_retention_buyers_pct": 47.3, "aha_candidates": [{"action": "Enabled AutoSave", "adoption": 0.38, "ret_if_did": 0.7158, "ret_if_not": 0.3248, "naive_lift_pp": 39.101, "precision": 0.7158, "recall": 0.5746, "adjusted_lift_pp": 22.128, "adj_ci_low": 21.2429, "adj_ci_high": 23.0132, "odds_ratio": 3.5703}, {"action": "Created a savings goal", "adoption": 0.4257, "ret_if_did": 0.5676, "ret_if_not": 0.4035, "naive_lift_pp": 16.4061, "precision": 0.5676, "recall": 0.5104, "adjusted_lift_pp": 8.6496, "adj_ci_low": 7.7276, "adj_ci_high": 9.5715, "odds_ratio": 1.6445}, {"action": "Set a gold price alert", "adoption": 0.4761, "ret_if_did": 0.5267, "ret_if_not": 0.4248, "naive_lift_pp": 10.1896, "precision": 0.5267, "recall": 0.5298, "adjusted_lift_pp": 3.0484, "adj_ci_low": 2.12, "adj_ci_high": 3.9767, "odds_ratio": 1.1916}, {"action": "Sent a referral", "adoption": 0.1609, "ret_if_did": 0.5654, "ret_if_not": 0.4557, "naive_lift_pp": 10.975, "precision": 0.5654, "recall": 0.1922, "adjusted_lift_pp": 5.077, "adj_ci_low": 3.8133, "adj_ci_high": 6.3407, "odds_ratio": 1.3391}, {"action": "3+ manual buys", "adoption": 0.4493, "ret_if_did": 0.6537, "ret_if_not": 0.3262, "naive_lift_pp": 32.7487, "precision": 0.6537, "recall": 0.6205, "adjusted_lift_pp": 20.9488, "adj_ci_low": 20.11, "adj_ci_high": 21.7876, "odds_ratio": 3.3362}, {"action": "Opened app on 3+ days", "adoption": 0.4423, "ret_if_did": 0.7098, "ret_if_not": 0.2859, "naive_lift_pp": 42.3923, "precision": 0.7098, "recall": 0.6632, "adjusted_lift_pp": 22.2189, "adj_ci_low": 21.3806, "adj_ci_high": 23.0572, "odds_ratio": 3.589}], "buy_threshold_sweep": [{"k": 1, "coverage": 1.0, "ret_if_did": 0.4734, "ret_if_not": null, "recall": 1.0, "precision": 0.4734, "f1": 0.6426, "marginal_gain_pp": null}, {"k": 2, "coverage": 0.7582, "ret_if_did": 0.5326, "ret_if_not": 0.2876, "recall": 0.8531, "precision": 0.5326, "f1": 0.6558, "marginal_gain_pp": 5.9229}, {"k": 3, "coverage": 0.4493, "ret_if_did": 0.6537, "ret_if_not": 0.3262, "recall": 0.6205, "precision": 0.6537, "f1": 0.6366, "marginal_gain_pp": 12.1126}, {"k": 4, "coverage": 0.2285, "ret_if_did": 0.7057, "ret_if_not": 0.4045, "recall": 0.3406, "precision": 0.7057, "f1": 0.4595, "marginal_gain_pp": 5.2025}, {"k": 5, "coverage": 0.1035, "ret_if_did": 0.7596, "ret_if_not": 0.4403, "recall": 0.1661, "precision": 0.7596, "f1": 0.2726, "marginal_gain_pp": 5.3882}, {"k": 6, "coverage": 0.045, "ret_if_did": 0.8108, "ret_if_not": 0.4575, "recall": 0.077, "precision": 0.8108, "f1": 0.1407, "marginal_gain_pp": 5.1234}, {"k": 7, "coverage": 0.0183, "ret_if_did": 0.8699, "ret_if_not": 0.466, "recall": 0.0336, "precision": 0.8699, "f1": 0.0647, "marginal_gain_pp": 5.9098}, {"k": 8, "coverage": 0.0069, "ret_if_did": 0.9074, "ret_if_not": 0.4703, "recall": 0.0133, "precision": 0.9074, "f1": 0.0262, "marginal_gain_pp": 3.746}], "aha_definition": "AutoSave enabled OR 3+ manual buys within 7 days of install", "aha_reached_pct": 63.0, "aha_ret_pct": 63.3, "non_aha_ret_pct": 20.1, "aha_ret_multiple": 3.14, "aha_recall_pct": 84.3, "oot_validation": {"train": "Jul-Aug cohorts", "test": "Sep cohort", "n_test": 10105, "auc": 0.818, "aha_ret_pct_test": 63.2, "non_aha_ret_pct_test": 19.7}, "by_channel": [{"channel": "referral", "installs": 15107, "install_to_first_buy": 0.3843, "d30_retention_of_buyers": 0.5575}, {"channel": "organic", "installs": 34857, "install_to_first_buy": 0.3345, "d30_retention_of_buyers": 0.496}, {"channel": "influencer", "installs": 19919, "install_to_first_buy": 0.2956, "d30_retention_of_buyers": 0.4334}, {"channel": "paid_social", "installs": 30117, "install_to_first_buy": 0.2589, "d30_retention_of_buyers": 0.407}], "time_to_convert": {"median_mins_install_to_signup": 4.2, "median_mins_kyc": 3.2, "median_hrs_to_first_buy": 7.1, "p90_hrs_to_first_buy": 21.9}, "n_events": 1071447, "n_users": 100000, "metric_tree": {"north_star": "Weekly Active Savers (>=1 successful manual buy or AutoSave debit in the week)", "install_to_first_buy_pct": 31.1, "aha_reached_pct_of_buyers": 63.0, "d30_retention_buyers_pct": 47.3, "autosave_adoption_pct_of_buyers": 38.0, "autosave_debit_failure_rate_pct": 7.0}, "experiment_sizing": {"hypothesis": "Prompting AutoSave set-up right after the first purchase raises D30 retention", "baseline_d30_pct": 47.3, "mde_pp": 2.0, "n_per_arm": 9800, "weeks_needed_at_current_volume": 8.2}};
+const pct=(x,d=1)=>(x*100).toFixed(d)+'%', fmt=n=>Math.round(n).toLocaleString('en-IN');
+const NAMES={app_install:'Install',signup_completed:'Signed up',kyc_started:'Started KYC',kyc_completed:'Finished KYC',upi_linked:'Linked UPI',first_purchase:'First purchase'};
+document.getElementById('kpis').innerHTML=[[D.install_to_first_buy_pct+'%','installs reach a first buy'],[D.kyc_low_end_rate+'% vs '+D.kyc_rest_rate+'%','KYC completion, low-end Android vs rest'],[D.aha_ret_multiple+'×','D30 retention for users who hit the aha moment'],['AUC '+D.oot_validation.auc,'out-of-time check on the Sep cohort']].map(k=>`<div class="kpi"><b>${k[0]}</b><span>${k[1]}</span></div>`).join('');
+// funnel
+const F=D.funnel, fe=document.getElementById('funnel');
+fe.innerHTML=F.map((s,i)=>`<div class="row" data-i="${i}"><div class="lab">${NAMES[s.step]}</div><div><div class="bar" style="width:${s.users/F[0].users*100}%"></div></div><div class="val">${fmt(s.users)}</div></div>`).join('');
+function selF(i){[...fe.children].forEach((r,j)=>r.classList.toggle('sel',j==i));const s=F[i];
+ document.getElementById('fdetail').innerHTML=i==0?`<b>${fmt(s.users)}</b> installs from Jul-Sep 2026 cohorts. Pick a later step.`:`<b>${NAMES[s.step]}:</b> ${pct(s.step_conv)} of the previous step made it, so <b>${fmt(s.lost)}</b> users dropped here. ${pct(s.overall_conv)} of all installs are still in.`+(s.step=='kyc_started'?' This is the biggest drop after signup.':'')}
+fe.onclick=e=>{const r=e.target.closest('.row');if(r)selF(+r.dataset.i)};selF(2);
+// kyc
+const DEV={android_low_end:'Android low-end',android_mid_high:'Android mid/high',ios:'iOS'},WHY={selfie_liveness_fail:'Selfie / liveness',pan_name_mismatch:'PAN name mismatch',aadhaar_otp_timeout:'Aadhaar OTP timeout'};
+function hbars(el,obj,labels,hot){el.innerHTML=Object.entries(obj).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="hb"><div>${labels[k]}</div><div class="t"><div class="f ${k==hot?'hot':''}" style="width:${v*100}%"></div></div><div>${pct(v)}</div></div>`).join('')}
+function tabs(el,items,on,cb){el.innerHTML=items.map(([k,l])=>`<button data-k="${k}" class="${k==on?'on':''}">${l}</button>`).join('');el.onclick=e=>{const b=e.target.closest('button');if(!b)return;[...el.children].forEach(x=>x.classList.toggle('on',x==b));cb(b.dataset.k)}}
+const tier=k=>hbars(document.getElementById('kycBars'),D.kyc_completion_by_segment[k],DEV,'android_low_end');
+tabs(document.getElementById('tierTabs'),[['1','Tier 1 cities'],['2','Tier 2'],['3','Tier 3']],'1',tier);tier('1');
+const dev=k=>hbars(document.getElementById('failBars'),D.kyc_fail_reason_share[k],WHY,k=='android_low_end'?'selfie_liveness_fail':'');
+tabs(document.getElementById('devTabs'),Object.entries(DEV),'android_low_end',dev);dev('android_low_end');
+// opportunity
+const full=D.opportunity_close_full_gap,g=document.getElementById('gap');
+const half=D.opportunity_close_half_gap;const lerp=(k,f)=>f<=.5?half[k]*f/.5:half[k]+(full[k]-half[k])*(f-.5)/.5;function opp(){const f=g.value/100;document.getElementById('gapv').textContent=g.value+'%';o1.textContent='+'+fmt(lerp('extra_kyc_completions',f));o2.textContent='+'+fmt(lerp('extra_first_buyers',f));o3.textContent='+'+fmt(lerp('extra_d30_retained',f));o4.textContent='+'+lerp('lift_in_first_buyers_pct',f).toFixed(1)+'%'}g.oninput=opp;opp();
+// aha
+const A=D.aha_candidates,ae=document.getElementById('ahaBars');
+function aha(mode){const key=mode=='naive'?'naive_lift_pp':'adjusted_lift_pp',mx=Math.max(...A.map(a=>a.naive_lift_pp));
+ ae.innerHTML=[...A].sort((a,b)=>b[key]-a[key]).map(a=>`<div class="hb"><div>${a.action}</div><div class="t"><div class="f ${a.action.includes('AutoSave')?'hot':''}" style="width:${a[key]/mx*100}%"></div></div><div>+${a[key].toFixed(1)}pp</div></div>`).join('');
+ document.getElementById('ahaNote').innerHTML=mode=='naive'?'Raw comparison: users who did X vs users who didn\'t. Price alerts look like a <b>+10.2 pp</b> win here.':'After adjusting for other behaviours and user mix, price alerts shrink to about <b>+3.0 pp</b>, while AutoSave stays far ahead. Aha moment: <b>'+D.aha_definition+'</b>. It covers '+D.aha_reached_pct+'% of buyers and captures '+D.aha_recall_pct+'% of retained users.'}
+tabs(document.getElementById('liftTabs'),[['naive','Naive lift'],['adj','Adjusted lift']],'naive',aha);aha('naive');
+// threshold
+const S=D.buy_threshold_sweep,k=document.getElementById('k');
+function kk(){const i=k.value-1,s=S[i];document.getElementById('kv').textContent=k.value+'+';
+ const items=[['Coverage',s.coverage,'#1d1a16'],['Retention if did',s.ret_if_did,'#e2552d'],['Retention if not',s.ret_if_not||0,'#b9ad99'],['Recall',s.recall,'#2f7d5b']];
+ document.getElementById('kbars').innerHTML=items.map(([l,v,c])=>`<div class="c"><b style="color:var(--ink);font-size:14px">${pct(v,0)}</b><i style="height:${v*140}px;background:${c}"></i>${l}</div>`).join('');
+ document.getElementById('kdetail').innerHTML=`At <b>${k.value}+</b> buys, ${pct(s.coverage)} of buyers qualify and ${pct(s.ret_if_did)} of them are still active at D30`+(s.ret_if_not?` vs ${pct(s.ret_if_not)} of the rest.`:'.')+(k.value==3?' Going from 2 to 3 buys adds the biggest jump (+12.1 pp), which is why the aha definition uses 3.':'')}
+k.oninput=kk;kk();
+// channels
+let C=D.by_channel.map(c=>({...c})),sk='install_to_first_buy',dir=-1;
+function chan(){C.sort((a,b)=>dir*(a[sk]>b[sk]?1:-1));const best=Math.max(...C.map(c=>c.d30_retention_of_buyers));
+ document.getElementById('chan').innerHTML=`<tr><th data-k="channel">Channel</th><th data-k="installs">Installs</th><th data-k="install_to_first_buy">Install → first buy</th><th data-k="d30_retention_of_buyers">D30 retention of buyers</th></tr>`+C.map(c=>`<tr><td><b>${c.channel.replace('_',' ')}</b></td><td>${fmt(c.installs)}</td><td>${pct(c.install_to_first_buy)}</td><td>${pct(c.d30_retention_of_buyers)} ${c.d30_retention_of_buyers==best?'<span class="chip g">best</span>':''}</td></tr>`).join('')}
+document.getElementById('chan').onclick=e=>{const t=e.target.closest('th');if(!t)return;if(sk==t.dataset.k)dir*=-1;else{sk=t.dataset.k;dir=-1}chan()};chan();
+const X=D.experiment_sizing;document.getElementById('exp').innerHTML=`<b>Hypothesis:</b> ${X.hypothesis}.<br>Baseline D30 is ${X.baseline_d30_pct}%. To detect a +${X.mde_pp} pp lift the test needs <b>${fmt(X.n_per_arm)} buyers per arm</b>, about <b>${X.weeks_needed_at_current_volume} weeks</b> at current volume.`;
+</script></body></html>
